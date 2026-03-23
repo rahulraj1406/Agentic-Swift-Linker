@@ -1,0 +1,44 @@
+SELECT DISTINCT ?collaborator ?collaboratorLabel ?collaborationType WHERE {
+  VALUES ?swift { wd:Q26876 }  # Taylor Swift
+
+  # Track 1: Direct song collaborations (feature artists and co-writers on tracks)
+  OPTIONAL {
+    ?song wdt:P31 wd:Q7366;           # song
+          wdt:P175 ?swift;            # performed by Taylor Swift
+          wdt:P676|wdt:P175 ?collaborator.  # songwriter (P676) or performer
+    FILTER(?collaborator != ?swift)
+    BIND("song_collaborator" AS ?collaborationType)
+  }
+
+  # Track 2: Album collaborators (multi-artist albums or contributing artists)
+  OPTIONAL {
+    ?album wdt:P31 wd:Q482994;        # album
+           wdt:P175 ?collaborator.    # performer on album
+    ?album wdt:P175 ?swift.           # also performed by Taylor Swift
+    FILTER(?collaborator != ?swift)
+    BIND("album_collaborator" AS ?collaborationType)
+  }
+
+  # Track 3: Producers and musical collaborators 
+  OPTIONAL {
+    ?song wdt:P31 wd:Q7366;
+          wdt:P175 ?swift;
+          wdt:P162 ?collaborator.     # producer of the song
+    BIND("producer" AS ?collaborationType)
+  }
+
+  # Track 4: Musicbrainz and other audio credit relationships
+  OPTIONAL {
+    ?song wdt:P31 wd:Q7366;
+          wdt:P175 ?swift;
+          wdt:P175 ?collaborator.     # co-performer on track
+    FILTER(?collaborator != ?swift)
+    BIND("featured_artist" AS ?collaborationType)
+  }
+
+  # Ensure we only get humans/artists
+  ?collaborator wdt:P31 wd:Q5.  # human
+
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+LIMIT 500
